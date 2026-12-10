@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{11111111-2222-4333-8444-555555555555}" Name="Example tag mail" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <JsonFileName>/Workflows/Exampletagmail-11111111-2222-4333-8444-555555555555.json</JsonFileName>
+  <Type>1</Type>
+  <Category>5</Category>
+  <StateCode>1</StateCode>
+  <StatusCode>2</StatusCode>
+  <PrimaryEntity>none</PrimaryEntity>
+</Workflow>
