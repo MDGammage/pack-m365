@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""pack-m365's tools: edit a running Power Automate flow in place, resolve a OneDrive
+trigger folder, and read a file bridge's outbox and results.
+
+    m365-flow folder-id REMOTE_PATH [--rclone BIN]
+    m365-flow retry STEM --actions A,B --donor-dir EXPORT --stage DIR
+    m365-flow encode-id STEM [--action Lookup] --donor-dir EXPORT --stage DIR
+    m365-flow status REMOTE_ROOT [--clear] [--rclone BIN]
+
+``retry`` and ``encode-id`` stage an importable solution that replaces one running
+flow's definition (its own WorkflowId and StateCode). Stage from a FRESH export
+(``pac solution export`` + ``unpack``); then ``pac solution pack`` and
+``pac solution import``, and export again to check the flow took the edit.
+"""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "python"))
+
+from m365_pack import bridge, flows  # noqa: E402
+
+
+def _staged(info: dict, stage: str) -> int:
+    print(f"staged {info['stem']} in {stage}")
+    print(f"  workflow id   {info['workflow_id']}  (its own: the import replaces it in place)")
+    print(f"  state code    {info['state_code']}")
+    print(f"  connections   {', '.join(info['connection_references_kept'])}")
+    print("next:")
+    print(f"  pac solution pack --zipfile {stage.rstrip('/')}.zip --folder {stage} --packagetype Unmanaged")
+    print(f"  pac solution import --path {stage.rstrip('/')}.zip")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="pack-m365 tools")
+    sub = parser.add_subparsers(dest="verb", required=True)
+    fi = sub.add_parser("folder-id", help="a OneDrive folder as a flow trigger's folderId")
+    fi.add_argument("remote_path")
+    fi.add_argument("--rclone", default="rclone")
+    for verb in ("retry", "encode-id"):
+        p = sub.add_parser(verb)
+        p.add_argument("stem", help="the flow's file stem in Workflows/, without .json")
+        p.add_argument("--donor-dir", required=True, help="a fresh unpacked export of the solution")
+        p.add_argument("--stage", required=True)
+        if verb == "retry":
+            p.add_argument("--actions", required=True, help="comma-separated action names")
+        else:
+            p.add_argument("--action", default=flows.DONOR_GRAPH_ACTION)
+    st = sub.add_parser("status", help="what a bridge's outbox holds and what its results say")
+    st.add_argument("remote_root")
+    st.add_argument("--clear", action="store_true")
+    st.add_argument("--rclone", default="rclone")
+    args = parser.parse_args(argv)
+
+    try:
+        if args.verb == "folder-id":
+            print(flows.resolve_folder_id(args.remote_path, rclone=args.rclone))
+            return 0
+        if args.verb in ("retry", "encode-id"):
+            donor_dir = Path(args.donor_dir)
+            workflow = flows.load_donor(donor_dir / "Workflows", f"{args.stem}.json")
+            if args.verb == "retry":
+                workflow = flows.with_retry_policy(workflow, [a for a in args.actions.split(",") if a])
+            else:
+                workflow = flows.with_encoded_message_id(workflow, args.action)
+            return _staged(flows.stage_in_place(workflow, args.stem, Path(args.stage), donor_dir=donor_dir),
+                           args.stage)
+    except (ValueError, KeyError, OSError) as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+
+    report = bridge.status(remote=args.remote_root, rclone=bridge.Rclone(bin=args.rclone), clear=args.clear)
+    print(f"waiting in the outbox: {len(report['waiting'])}")
+    for name in report["waiting"]:
+        print(f"  {name}")
+    print(f"results: {len(report['results'])}")
+    for r in report["results"]:
+        print(f"  {r['outcome']:<14} {r['file']}  {json.dumps(r['body'], sort_keys=True)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

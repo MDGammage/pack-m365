@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{66666666-7777-4888-8999-aaaaaaaaaaaa}" Name="Example heartbeat" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <JsonFileName>/Workflows/Exampletagmail-66666666-7777-4888-8999-aaaaaaaaaaaa.json</JsonFileName>
+  <Type>1</Type>
+  <Category>5</Category>
+  <StateCode>0</StateCode>
+  <StatusCode>1</StatusCode>
+  <PrimaryEntity>none</PrimaryEntity>
+</Workflow>

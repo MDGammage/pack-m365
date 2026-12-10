@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.24101.191" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SolutionManifest>
+    <UniqueName>Example</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="Example" languagecode="1033" />
+    </LocalizedNames>
+    <Version>1.0.0.0</Version>
+    <Managed>0</Managed>
+    <RootComponents>
+      <RootComponent type="29" id="{11111111-2222-4333-8444-555555555555}" behavior="0" />
+      <RootComponent type="29" id="{66666666-7777-4888-8999-aaaaaaaaaaaa}" behavior="0" />
+    </RootComponents>
+  </SolutionManifest>
+</ImportExportXml>
